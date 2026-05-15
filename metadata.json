@@ -1,0 +1,6 @@
+{
+  "name": "Deep Igo Master",
+  "description": "A high-performance real-time multiplayer Go (Igo/Baduk/Weiqi) game with AI strategy analysis and global room synchronization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
