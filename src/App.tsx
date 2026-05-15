@@ -39,7 +39,7 @@ export default function App() {
     zen: { initial: 86400, increment: 0 }
   };
 
-  const { gameState, makeMove, pass, sendMessage, error, moveError } = useSocket(roomId, userName, preferredColor);
+  const { gameState, makeMove, pass, sendMessage, resign, offerDraw, respondDraw, error, moveError } = useSocket(roomId, userName, preferredColor);
 
   const [localBlackTime, setLocalBlackTime] = useState(0);
   const [localWhiteTime, setLocalWhiteTime] = useState(0);
@@ -118,6 +118,20 @@ export default function App() {
       navigator.clipboard.writeText(roomId);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleResign = () => {
+    if (!playerColor || !roomId) return;
+    if (window.confirm("Are you sure you want to resign this session?")) {
+      resign(playerColor);
+    }
+  };
+
+  const handleOfferDraw = () => {
+    if (!playerColor || !roomId) return;
+    if (window.confirm("Offer a draw to your opponent?")) {
+      offerDraw(playerColor);
     }
   };
 
@@ -411,6 +425,23 @@ export default function App() {
                   <Users size={14} className="text-gray-400" />
                   <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{(gameState?.spectatorCount || 0)} Signals</span>
                 </div>
+
+                {playerColor && !gameState?.gameOver && (
+                  <>
+                    <button 
+                      onClick={handleResign}
+                      className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
+                    >
+                      Resign
+                    </button>
+                    <button 
+                      onClick={handleOfferDraw}
+                      className="px-4 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
+                    >
+                      Offer Draw
+                    </button>
+                  </>
+                )}
                 
                 <button 
                   onClick={() => { setRoomId(null); setPlayerColor(null); }}
@@ -477,6 +508,30 @@ export default function App() {
               {/* Center Area: Board and Error Visual */}
               <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#111] relative overflow-hidden">
                 <AnimatePresence>
+                  {gameState?.drawOfferedBy && gameState.drawOfferedBy !== playerColor && !gameState.gameOver && (
+                    <motion.div
+                      initial={{ y: 20, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: -20, opacity: 0 }}
+                      className="absolute top-12 z-50 px-8 py-6 bg-blue-600/95 backdrop-blur-md text-white rounded-[2rem] shadow-2xl flex flex-col items-center gap-4 border border-blue-400"
+                    >
+                      <div className="text-xs font-black uppercase tracking-widest">Draw Offered by {gameState.drawOfferedBy === 'black' ? (gameState.blackName || 'Black') : (gameState.whiteName || 'White')}</div>
+                      <div className="flex gap-4">
+                        <button 
+                          onClick={() => respondDraw(playerColor!, true)}
+                          className="px-6 py-2 bg-white text-blue-600 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-blue-50 transition-all"
+                        >
+                          Accept Draw
+                        </button>
+                        <button 
+                          onClick={() => respondDraw(playerColor!, false)}
+                          className="px-6 py-2 bg-blue-800/50 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-blue-800 transition-all border border-blue-400/30"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
                   {moveError && (
                     <motion.div
                       initial={{ y: 20, opacity: 0 }}

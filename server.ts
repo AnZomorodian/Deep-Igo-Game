@@ -344,6 +344,54 @@ async function startServer() {
       await emitState(roomId, state);
     });
 
+    socket.on("resign", async ({ roomId, color }) => {
+      const room = await db.get("SELECT * FROM rooms WHERE id = ?", [roomId]);
+      if (!room) return;
+
+      const state = JSON.parse(room.state);
+      if (state.gameOver) return;
+
+      state.gameOver = true;
+      state.moveLog.push(`${color === "black" ? (state.blackName || "Black") : (state.whiteName || "White")} resigned`);
+      
+      await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
+      await emitState(roomId, state);
+    });
+
+    socket.on("offer-draw", async ({ roomId, color }) => {
+      const room = await db.get("SELECT * FROM rooms WHERE id = ?", [roomId]);
+      if (!room) return;
+
+      const state = JSON.parse(room.state);
+      if (state.gameOver) return;
+
+      state.drawOfferedBy = color;
+      state.moveLog.push(`${color === "black" ? (state.blackName || "Black") : (state.whiteName || "White")} offered a draw`);
+
+      await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
+      await emitState(roomId, state);
+    });
+
+    socket.on("respond-draw", async ({ roomId, color, accepted }) => {
+      const room = await db.get("SELECT * FROM rooms WHERE id = ?", [roomId]);
+      if (!room) return;
+
+      const state = JSON.parse(room.state);
+      if (state.gameOver || !state.drawOfferedBy || state.drawOfferedBy === color) return;
+
+      if (accepted) {
+        state.gameOver = true;
+        state.moveLog.push("Draw accepted");
+      } else {
+        state.moveLog.push(`${color === "black" ? (state.blackName || "Black") : (state.whiteName || "White")} declined the draw`);
+      }
+      
+      state.drawOfferedBy = null;
+
+      await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
+      await emitState(roomId, state);
+    });
+
     socket.on("disconnect", () => {
       console.log("User disconnected", socket.id);
       const roomId = (socket as any).roomId;

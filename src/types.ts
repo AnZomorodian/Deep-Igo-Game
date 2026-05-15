@@ -21,6 +21,7 @@ export interface GameState {
   blackTime: number; // in seconds
   whiteTime: number; // in seconds
   spectatorCount?: number;
+  drawOfferedBy?: "black" | "white" | null;
   timeSettings?: {
     initial: number;
     increment: number;

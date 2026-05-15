@@ -58,5 +58,23 @@ export function useSocket(roomId: string | null, userName: string, preferredColo
     }
   };
 
-  return { gameState, makeMove, pass, sendMessage, error, moveError };
+  const resign = (color: string) => {
+    if (socket && roomId) {
+      socket.emit("resign", { roomId, color });
+    }
+  };
+
+  const offerDraw = (color: string) => {
+    if (socket && roomId) {
+      socket.emit("offer-draw", { roomId, color });
+    }
+  };
+
+  const respondDraw = (color: string, accepted: boolean) => {
+    if (socket && roomId) {
+      socket.emit("respond-draw", { roomId, color, accepted });
+    }
+  };
+
+  return { gameState, makeMove, pass, sendMessage, resign, offerDraw, respondDraw, error, moveError };
 }
