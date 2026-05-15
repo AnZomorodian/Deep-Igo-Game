@@ -185,8 +185,22 @@ async function startServer() {
   io.on("connection", (socket) => {
     console.log("A user connected", socket.id);
 
+    async function emitState(roomId: string, state?: any) {
+      if (!state) {
+        const room = await db.get("SELECT * FROM rooms WHERE id = ?", [roomId]);
+        if (!room) return;
+        state = JSON.parse(room.state);
+      }
+      if (state) {
+        const clients = io.sockets.adapter.rooms.get(roomId);
+        state.spectatorCount = clients ? clients.size : 0;
+        io.to(roomId).emit("state-update", state);
+      }
+    }
+
     socket.on("join-room", async ({ roomId, userName, preferredColor }) => {
       socket.join(roomId);
+      (socket as any).roomId = roomId;
       console.log(`User ${userName} (${socket.id}) joined room ${roomId}`);
       
       const room = await db.get("SELECT * FROM rooms WHERE id = ?", [roomId]);
@@ -219,8 +233,8 @@ async function startServer() {
         if (changed) {
           state.lastActionTime = Date.now();
           await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
-          io.to(roomId).emit("state-update", state);
         }
+        await emitState(roomId, state);
       }
     });
 
@@ -245,7 +259,7 @@ async function startServer() {
         state.gameOver = true;
         state.moveLog.push(`${color === "black" ? "Black" : "White"} lost on time`);
         await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
-        io.to(roomId).emit("state-update", state);
+        await emitState(roomId, state);
         return;
       }
 
@@ -279,7 +293,7 @@ async function startServer() {
       }
 
       await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
-      io.to(roomId).emit("state-update", state);
+      await emitState(roomId, state);
     });
 
     socket.on("pass", async ({ roomId, color }) => {
@@ -308,7 +322,7 @@ async function startServer() {
       state.turn = color === "black" ? "white" : "black";
       state.moveLog.push(`${color === "black" ? (state.blackName || "Black") : (state.whiteName || "White")} passed`);
       await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
-      io.to(roomId).emit("state-update", state);
+      await emitState(roomId, state);
     });
 
     socket.on("chat-message", async ({ roomId, sender, text }) => {
@@ -327,11 +341,15 @@ async function startServer() {
       if (state.messages.length > 50) state.messages.shift(); // Max 50 messages
 
       await db.run("UPDATE rooms SET state = ? WHERE id = ?", [JSON.stringify(state), roomId]);
-      io.to(roomId).emit("state-update", state);
+      await emitState(roomId, state);
     });
 
     socket.on("disconnect", () => {
       console.log("User disconnected", socket.id);
+      const roomId = (socket as any).roomId;
+      if (roomId) {
+        emitState(roomId);
+      }
     });
   });
 

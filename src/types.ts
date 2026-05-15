@@ -20,6 +20,7 @@ export interface GameState {
   size: number;
   blackTime: number; // in seconds
   whiteTime: number; // in seconds
+  spectatorCount?: number;
   timeSettings?: {
     initial: number;
     increment: number;

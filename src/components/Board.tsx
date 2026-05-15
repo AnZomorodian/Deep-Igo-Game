@@ -11,9 +11,10 @@ interface BoardProps {
   onMove: (x: number, y: number) => void;
   playerColor: "black" | "white" | null;
   theme?: "midnight" | "solar" | "traditional";
+  scale?: number;
 }
 
-export function Board({ gameState, onMove, playerColor, theme = "midnight" }: BoardProps) {
+export function Board({ gameState, onMove, playerColor, theme = "midnight", scale = 1 }: BoardProps) {
   const size = gameState.size || 19;
   
   const themeColors = {
@@ -24,8 +25,9 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
   
   const colors = themeColors[theme];
 
-  const padding = 30; // Increased padding for labels
-  const cellSize = size > 13 ? 30 : size > 9 ? 40 : 50;
+  const padding = 30 * scale; 
+  const baseCellSize = size > 13 ? 30 : size > 9 ? 40 : 50;
+  const cellSize = baseCellSize * scale;
   const boardWidth = (size - 1) * cellSize + padding * 2;
   
   const getStarPoints = (s: number) => {
@@ -79,9 +81,9 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
           <text
             key={`col-${i}`}
             x={padding + i * cellSize}
-            y={padding - 12}
+            y={padding - 12 * scale}
             textAnchor="middle"
-            fontSize="10"
+            fontSize={10 * scale}
             fill={colors.labels}
             fontWeight="bold"
             className="select-none"
@@ -93,9 +95,9 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
           <text
             key={`col-bottom-${i}`}
             x={padding + i * cellSize}
-            y={boardWidth - padding + 20}
+            y={boardWidth - padding + 20 * scale}
             textAnchor="middle"
-            fontSize="10"
+            fontSize={10 * scale}
             fill={colors.labels}
             fontWeight="bold"
             className="select-none"
@@ -108,10 +110,10 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
         {rows.map((label, i) => (
           <text
             key={`row-left-${i}`}
-            x={padding - 15}
-            y={padding + i * cellSize + 4}
+            x={padding - 15 * scale}
+            y={padding + i * cellSize + 4 * scale}
             textAnchor="middle"
-            fontSize="10"
+            fontSize={10 * scale}
             fill={colors.labels}
             fontWeight="bold"
             className="select-none"
@@ -122,10 +124,10 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
         {rows.map((label, i) => (
           <text
             key={`row-right-${i}`}
-            x={boardWidth - padding + 15}
-            y={padding + i * cellSize + 4}
+            x={boardWidth - padding + 15 * scale}
+            y={padding + i * cellSize + 4 * scale}
             textAnchor="middle"
-            fontSize="10"
+            fontSize={10 * scale}
             fill={colors.labels}
             fontWeight="bold"
             className="select-none"
@@ -166,7 +168,7 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
             key={`hoshi-${i}`}
             cx={padding + point.x * cellSize}
             cy={padding + point.y * cellSize}
-            r="3"
+            r={3 * scale}
             fill={colors.lines}
           />
         ))}
@@ -189,9 +191,9 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
               {/* Stone Shadow */}
               {stone && (
                 <circle
-                  cx={padding + x * cellSize + 1.5}
-                  cy={padding + y * cellSize + 1.5}
-                  r={cellSize / 2 - 2}
+                  cx={padding + x * cellSize + 1.5 * scale}
+                  cy={padding + y * cellSize + 1.5 * scale}
+                  r={cellSize / 2 - 2 * scale}
                   fill="rgba(0,0,0,0.3)"
                 />
               )}
@@ -203,7 +205,7 @@ export function Board({ gameState, onMove, playerColor, theme = "midnight" }: Bo
                   animate={{ scale: 1, opacity: 1 }}
                   cx={padding + x * cellSize}
                   cy={padding + y * cellSize}
-                  r={cellSize / 2 - 2}
+                  r={cellSize / 2 - 2 * scale}
                   fill={stone === "black" ? "url(#blackStoneGradient)" : "url(#whiteStoneGradient)"}
                   filter="url(#stoneShadow)"
                 />

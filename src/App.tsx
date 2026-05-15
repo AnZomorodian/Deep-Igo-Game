@@ -8,7 +8,7 @@ import { Board } from "./components/Board";
 import { AIAnalyst } from "./components/AIAnalyst";
 import { Chat } from "./components/Chat";
 import { useSocket } from "./hooks/useSocket";
-import { Trophy, Users, Hash, ChevronRight, Play, User, LogOut, Info, Sparkles, MessageSquare, Copy, Check, Settings } from "lucide-react";
+import { Trophy, Users, Hash, ChevronRight, Play, User, LogOut, Info, Sparkles, MessageSquare, Copy, Check, Settings, Plus, Minus } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 export default function App() {
@@ -22,6 +22,7 @@ export default function App() {
   const [timeMode, setTimeMode] = useState("rapid");
   const [selectedTheme, setSelectedTheme] = useState("midnight");
   const [preferredColor, setPreferredColor] = useState<"black" | "white">("black");
+  const [boardScale, setBoardScale] = useState(1);
   const [showSettings, setShowSettings] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -280,6 +281,18 @@ export default function App() {
                                </button>
                              ))}
                           </div>
+                          <div className="mt-4 text-[10px] text-gray-500 font-black uppercase tracking-widest mb-3">Optical Zoom ({Math.round(boardScale * 100)}%)</div>
+                          <div className="flex items-center gap-4">
+                            <input 
+                              type="range" 
+                              min="0.5" 
+                              max="1.5" 
+                              step="0.1" 
+                              value={boardScale} 
+                              onChange={(e) => setBoardScale(parseFloat(e.target.value))}
+                              className="flex-1 accent-blue-500"
+                            />
+                          </div>
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -387,6 +400,18 @@ export default function App() {
                    </div>
                 </div>
                 
+              <div className="flex items-center gap-4">
+                {!playerColor && (
+                  <div className="flex items-center gap-2 px-3 py-1 bg-purple-500/10 border border-purple-500/20 rounded-full">
+                    <div className="w-1.5 h-1.5 bg-purple-500 rounded-full animate-pulse" />
+                    <span className="text-[10px] text-purple-400 font-bold uppercase tracking-widest">Spectating</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2 px-3 py-1 bg-gray-800 rounded-full border border-gray-700">
+                  <Users size={14} className="text-gray-400" />
+                  <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{(gameState?.spectatorCount || 0)} Signals</span>
+                </div>
+                
                 <button 
                   onClick={() => { setRoomId(null); setPlayerColor(null); }}
                   className="p-3 text-gray-500 hover:text-white hover:bg-white/5 rounded-xl transition-all"
@@ -394,7 +419,8 @@ export default function App() {
                   <LogOut size={20} />
                 </button>
               </div>
-            </header>
+            </div>
+          </header>
 
             {/* Main Area */}
             <main className="flex-1 flex overflow-hidden">
@@ -465,9 +491,33 @@ export default function App() {
                 </AnimatePresence>
 
                 {gameState && (
-                  <div className="relative">
+                  <div className="relative group">
+                    {/* Floating Zoom Controls */}
+                    <div className="absolute -right-20 top-0 flex flex-col gap-2 bg-[#1a1a1a]/80 backdrop-blur-md p-2 rounded-2xl border border-gray-800 shadow-2xl z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <div className="text-[8px] text-gray-500 font-black text-center uppercase tracking-widest mb-1">Zoom</div>
+                      <button 
+                        onClick={() => setBoardScale(s => Math.min(1.5, s + 0.1))}
+                        className="p-2 bg-gray-800/50 hover:bg-blue-600 hover:text-white rounded-xl text-gray-400 transition-all shadow-lg"
+                      >
+                         <Plus size={16} />
+                      </button>
+                      <button 
+                        onClick={() => setBoardScale(1)}
+                        className="text-[9px] font-black text-blue-500 hover:text-blue-400 p-2 text-center"
+                      >
+                         RST
+                      </button>
+                      <button 
+                         onClick={() => setBoardScale(s => Math.max(0.5, s - 0.1))}
+                         className="p-2 bg-gray-800/50 hover:bg-blue-600 hover:text-white rounded-xl text-gray-400 transition-all shadow-lg"
+                      >
+                         <Minus size={16} />
+                      </button>
+                    </div>
+
                     <Board
                       theme={selectedTheme as any}
+                      scale={boardScale}
                       gameState={gameState}
                       onMove={(x, y) => playerColor && makeMove(x, y, playerColor)}
                       playerColor={playerColor}
@@ -521,8 +571,8 @@ export default function App() {
               <div className="w-80 bg-[#151515] border-l border-gray-800 p-6 flex flex-col gap-6">
                 <Chat 
                   messages={gameState?.messages || []} 
-                  onSendMessage={(text) => playerColor && sendMessage(text, userName || playerColor)} 
-                  playerColor={userName || playerColor} 
+                  onSendMessage={(text) => sendMessage(text, playerColor || "spectator")} 
+                  playerColor={playerColor} 
                 />
               </div>
             </main>
