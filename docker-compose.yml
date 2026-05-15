@@ -1,22 +1,23 @@
-version: '3.8'
-
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # Option 1: Use pre-built image from Docker Hub
+    image: docker.arvancloud.ir/hanibikdeli/deep-igo-game:latest
+
+    # Option 2: Build locally (comment out 'image' above and uncomment below)
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+
     container_name: deep-igo-game
     ports:
-      - "3000:3000"
+      - "5002:3000"
     environment:
       - NODE_ENV=production
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - APP_URL=${APP_URL:-http://localhost:3000}
     volumes:
-      # Persist SQLite database
-      - ./data:/app/data
-      # Mount database.sqlite to data directory
-      - ./database.sqlite:/app/database.sqlite
+      # Persist SQLite database in a named volume
+      - db-data:/app
     restart: unless-stopped
     networks:
       - app-network
@@ -26,5 +27,5 @@ networks:
     driver: bridge
 
 volumes:
-  data:
+  db-data:
     driver: local
